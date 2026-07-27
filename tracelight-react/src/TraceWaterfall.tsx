@@ -1,4 +1,5 @@
-import { waterfallLayout, type RecordedTrace } from 'tracelight-react';
+import { waterfallLayout } from './waterfall';
+import type { RecordedTrace } from './types';
 
 /**
  * Zipkin-style timeline for one captured request: each hop is a bar starting where the previous
