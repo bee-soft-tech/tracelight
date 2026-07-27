@@ -18,11 +18,14 @@ public class TraceFilter extends OncePerRequestFilter {
     private final GraphRegistry registry;
     private final TracelightBroadcaster broadcaster;
     private final String basePath;
+    private final PathFilter pathFilter;
 
-    public TraceFilter(GraphRegistry registry, TracelightBroadcaster broadcaster, String basePath) {
+    public TraceFilter(GraphRegistry registry, TracelightBroadcaster broadcaster, String basePath,
+                       PathFilter pathFilter) {
         this.registry = registry;
         this.broadcaster = broadcaster;
         this.basePath = basePath;
+        this.pathFilter = pathFilter;
     }
 
     @Override
@@ -30,7 +33,12 @@ public class TraceFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String uri = request.getRequestURI();
+        // Skip Tracelight's own endpoints, then anything the include/exclude patterns don't select.
         if (uri != null && uri.startsWith(basePath)) {
+            chain.doFilter(request, response);
+            return;
+        }
+        if (!pathFilter.shouldTrace(uri)) {
             chain.doFilter(request, response);
             return;
         }

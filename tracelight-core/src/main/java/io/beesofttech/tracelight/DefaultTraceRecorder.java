@@ -16,6 +16,30 @@ public class DefaultTraceRecorder implements TraceRecorder {
     }
 
     @Override
+    public TraceScope startTrace(String name) {
+        if (name == null || name.isEmpty()) {
+            return TraceScope.NOOP;
+        }
+        // Mirror the HTTP filters' open sequence, but rooted at a caller-named entry node.
+        var created = registry.ensureEntry(name, name);
+        if (created != null) {
+            broadcaster.onTopologyNode(created);
+        }
+        broadcaster.onEntryHit(name, registry.recordEntryHit(name));
+
+        // Remember any context already on this thread (e.g. a manual trace nested inside a request)
+        // and restore it on close, so the outer trace isn't lost.
+        var previous = TraceContext.current();
+        var ctx = TraceContext.start(name);
+        broadcaster.onTraceOpen(ctx.traceId(), name);
+
+        return new TraceScope(() -> {
+            broadcaster.onTraceComplete(ctx.traceId(), ctx.currentNodeId(), name, ctx.lastHitNanos());
+            TraceContext.set(previous); // null clears the binding
+        });
+    }
+
+    @Override
     public void hit(String name) {
         if (name == null || name.isEmpty()) {
             return;

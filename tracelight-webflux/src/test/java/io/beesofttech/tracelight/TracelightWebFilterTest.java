@@ -14,23 +14,18 @@ class TracelightWebFilterTest {
     private final GraphRegistry registry = new GraphRegistry();
     private final CollectingSink sink = new CollectingSink();
     private final TracelightBroadcaster broadcaster = new TracelightBroadcaster(registry, 0, sink);
-    private final TracelightWebFilter filter =
-            new TracelightWebFilter(registry, broadcaster, "/tracelight");
+    // Trace everything by default in these lifecycle tests; path selection is covered separately below.
+    private final TracelightWebFilter filter = new TracelightWebFilter(
+            registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/**"), java.util.List.of()));
 
     /** Collects broadcast frames; open/close/pulse arrive async on the pulse executor. */
     private static final class CollectingSink implements MessageSink {
-        final java.util.List<String> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        // Copy-on-write so framesOfType can iterate safely while the async pulse executor still appends.
+        final java.util.List<String> frames = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
         public void broadcast(String json) {
             frames.add(json);
-        }
-
-        void awaitFrames(int n) throws InterruptedException {
-            long deadline = System.currentTimeMillis() + 2000;
-            while (frames.size() < n && System.currentTimeMillis() < deadline) {
-                Thread.sleep(5);
-            }
         }
     }
 
@@ -70,6 +65,14 @@ class TracelightWebFilterTest {
         assertThat(chain.captured.hasKey(TraceContextThreadLocalAccessor.KEY)).isFalse();
     }
 
+    /** Wait for the terminal "close" frame — its arrival implies all earlier frames are in (FIFO). */
+    private void awaitClose() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (framesOfType("close").isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
+        }
+    }
+
     private java.util.List<com.fasterxml.jackson.databind.JsonNode> framesOfType(String type) {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         return sink.frames.stream()
@@ -97,7 +100,7 @@ class TracelightWebFilterTest {
         filter.filter(exchange, chain).block();
         // topology(entry) + open + topology(return node) + topology(svc + return edge) +
         // pulse(return) + close
-        sink.awaitFrames(6);
+        awaitClose();
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);
@@ -127,7 +130,7 @@ class TracelightWebFilterTest {
         } catch (IllegalStateException expected) {
             // the filter must not swallow it
         }
-        sink.awaitFrames(3); // topology(entry) + open + close
+        awaitClose(); // topology(entry) + open + close
 
         assertThat(framesOfType("open")).hasSize(1);
         var closes = framesOfType("close");
@@ -143,5 +146,18 @@ class TracelightWebFilterTest {
         Thread.sleep(50);
 
         assertThat(sink.frames).isEmpty();
+    }
+
+    @Test
+    void requestsOutsideTheIncludePatternsAreNotTraced() {
+        var onlyApi = new TracelightWebFilter(
+                registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/api/**"), java.util.List.of()));
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/public/home"));
+        var chain = new CapturingChain();
+
+        onlyApi.filter(exchange, chain).block();
+
+        assertThat(registry.node("GET /public/home")).isNull(); // not included → never traced
+        assertThat(chain.captured.hasKey(TraceContextThreadLocalAccessor.KEY)).isFalse();
     }
 }

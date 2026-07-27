@@ -11,6 +11,11 @@ tracelight:
   base-path: /tracelight
   # 0 = one "pulse" event per hit (carries traceId, so the UI can animate one dot per request).
   flush-interval-ms: 0
+  # The default is exclude-everything: nothing is traced until you opt routes in with Ant-style
+  # patterns. These are this demo's HTTP endpoints.
+  include:
+    - /order
+    - /search
 
 logging:
   level:

@@ -44,10 +44,16 @@ public class TracelightAutoConfiguration {
     }
 
     @Bean
+    public TraceAspect tracelightTraceAspect(TraceRecorder recorder) {
+        return new TraceAspect(recorder);
+    }
+
+    @Bean
     public FilterRegistrationBean<TraceFilter> tracelightTraceFilter(
             GraphRegistry registry, TracelightBroadcaster broadcaster, TracelightProperties properties) {
-        FilterRegistrationBean<TraceFilter> registration =
-                new FilterRegistrationBean<>(new TraceFilter(registry, broadcaster, properties.getBasePath()));
+        PathFilter pathFilter = new PathFilter(properties.getInclude(), properties.getExclude());
+        FilterRegistrationBean<TraceFilter> registration = new FilterRegistrationBean<>(
+                new TraceFilter(registry, broadcaster, properties.getBasePath(), pathFilter));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return registration;

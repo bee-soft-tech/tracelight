@@ -135,7 +135,8 @@ class TracelightBroadcasterTest {
 
     /** Collects broadcast frames; open/close/pulse arrive async on the pulse executor. */
     private static final class CollectingSink implements MessageSink {
-        final java.util.List<String> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        // Copy-on-write so streaming over frames is safe while the async pulse executor still appends.
+        final java.util.List<String> frames = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
         public void broadcast(String json) {

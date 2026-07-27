@@ -32,15 +32,15 @@ Add the module that matches your stack — `tracelight-core` is pulled in transi
 
 ```groovy
 // Spring MVC (servlet)
-implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.2.0'
+implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.4.0'
 // …or Spring WebFlux (reactive)
-implementation 'io.github.bee-soft-tech:tracelight-webflux:0.2.0'
+implementation 'io.github.bee-soft-tech:tracelight-webflux:0.4.0'
 ```
 
 **Gradle (Kotlin DSL)** — `build.gradle.kts`
 
 ```kotlin
-implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.2.0")
+implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.4.0")
 ```
 
 **Maven** — `pom.xml`
@@ -49,7 +49,7 @@ implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.2.0")
 <dependency>
   <groupId>io.github.bee-soft-tech</groupId>
   <artifactId>tracelight-spring-mvc</artifactId>
-  <version>0.2.0</version>
+  <version>0.4.0</version>
 </dependency>
 ```
 
@@ -286,6 +286,60 @@ export function Graph() {
 | `tracelight.enabled` | `true` | Master switch. |
 | `tracelight.base-path` | `/tracelight` | Endpoint base; the WebSocket lives at `base-path + "/ws"`. |
 | `tracelight.flush-interval-ms` | `100` | Coalesce hits into batched events (`0` = one `pulse` per hit). |
+| `tracelight.include` | *(empty)* | Ant-style path patterns whose HTTP requests are traced. **Empty means nothing is traced** — opt routes in explicitly. |
+| `tracelight.exclude` | *(empty)* | Ant-style path patterns subtracted from `include`. Exclude always wins. |
+
+**Choosing what to monitor.** Tracelight is **opt-in**: with no `include` patterns, no HTTP request
+is traced, so an app with many endpoints stays quiet until you name the routes you care about. A
+request is traced when its path matches at least one `include` pattern and no `exclude` pattern:
+
+```yaml
+tracelight:
+  include:
+    - /api/orders/**
+    - /api/checkout
+  exclude:
+    - /api/**/health     # subtract noisy sub-paths
+```
+
+> **Upgrading from 0.3.x:** this is a behavior change. Earlier versions traced **every** request by
+> default; from 0.4.0 nothing is traced until you add `include` patterns. To keep the old
+> "trace everything" behavior, set `tracelight.include: ["/**"]`.
+
+### Tracing non-HTTP code (scheduled jobs, workers, any method)
+
+HTTP requests open a trace automatically. For anything else — a `@Scheduled` job, a queue consumer, a
+background task — open one yourself. The programmatic scope works **with or without Spring**, on any
+method or thread, and can wrap a whole method or just part of one:
+
+```java
+try (var scope = Tracelight.trace("nightly-report")) {
+    Tracelight.hit("load-orders");
+    Tracelight.hit("aggregate");
+    Tracelight.hit("publish");
+}   // trace closes here, even if the body throws
+```
+
+On Spring, `@Trace` is sugar for wrapping a whole bean method — handy on `@Scheduled`:
+
+```java
+@Scheduled(fixedRate = 60_000)
+@Trace("nightly-report")
+public void nightlyReport() {
+    Tracelight.hit("load-orders");
+    Tracelight.hit("aggregate");
+}
+```
+
+`@Trace` works only on **Spring bean methods invoked through the proxy** (so `@Scheduled`,
+`@EventListener`, and service calls from other beans qualify) — not on self-invocation, private
+methods, or outside Spring. For those, use the programmatic scope. Manual traces are never affected
+by `include`/`exclude`; those gate only automatic HTTP tracing.
+
+Omitting the name — `@Trace` / `@TracePoint` with no value — defaults the node to the method's
+**fully-qualified** `Class.method` name (e.g. `com.acme.jobs.ReportJob.run`), so two methods that
+share a simple name in different classes stay distinct nodes. Pass an explicit value to choose a
+shorter, friendlier label.
 
 ---
 

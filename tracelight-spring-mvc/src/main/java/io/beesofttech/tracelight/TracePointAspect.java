@@ -23,7 +23,7 @@ public class TracePointAspect {
     public void onTracePoint(JoinPoint joinPoint, TracePoint tracePoint) {
         String name = tracePoint.value();
         if (name == null || name.isEmpty()) {
-            name = ((MethodSignature) joinPoint.getSignature()).getMethod().getName();
+            name = TraceNames.qualified(((MethodSignature) joinPoint.getSignature()).getMethod());
         }
         recorder.hit(name);
     }

@@ -18,17 +18,24 @@ public class TracelightWebFilter implements WebFilter, Ordered {
     private final GraphRegistry registry;
     private final TracelightBroadcaster broadcaster;
     private final String basePath;
+    private final PathFilter pathFilter;
 
-    public TracelightWebFilter(GraphRegistry registry, TracelightBroadcaster broadcaster, String basePath) {
+    public TracelightWebFilter(GraphRegistry registry, TracelightBroadcaster broadcaster, String basePath,
+                               PathFilter pathFilter) {
         this.registry = registry;
         this.broadcaster = broadcaster;
         this.basePath = basePath;
+        this.pathFilter = pathFilter;
     }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
+        // Skip Tracelight's own endpoints, then anything the include/exclude patterns don't select.
         if (path != null && path.startsWith(basePath)) {
+            return chain.filter(exchange);
+        }
+        if (!pathFilter.shouldTrace(path)) {
             return chain.filter(exchange);
         }
 
