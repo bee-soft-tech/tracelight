@@ -2,17 +2,41 @@ import ELK from 'elkjs/lib/elk-api';
 // Run the elk layout engine in a Web Worker so a relayout never blocks the UI thread.
 // (The previous elk.bundled.js ran synchronously on the main thread — 20–70 ms per
 // layout on a ~20-node graph, i.e. multiple dropped frames each time.)
-import ElkWorker from 'elkjs/lib/elk-worker.min.js?worker';
+//
+// The worker is inlined (`?worker&inline`) so the published bundle is self-contained. A plain
+// `?worker` import compiles to `new Worker("/assets/<hash>.js")` — an absolute URL on the
+// consumer's server that their bundler never learns about, so the request falls through to the
+// host app (typically its SPA fallback serving HTML) and the layout silently never runs.
+// Inlining constructs the worker from a blob: URL instead, which resolves under any bundler and
+// any deployment. Hosts whose Content-Security-Policy forbids blob workers (no
+// `worker-src blob:`) make the constructor throw — we then fall back to running elk
+// synchronously on the main thread, trading a few dropped frames per relayout for a working
+// graph.
+import ElkWorker from 'elkjs/lib/elk-worker.min.js?worker&inline';
 import type { TLEdge, TLNode } from './types';
 import { NODE_MIN_DIST } from './gl/constants';
 
-let elkInstance: InstanceType<typeof ELK> | null = null;
+type Elk = InstanceType<typeof ELK>;
 
-function getElk(): InstanceType<typeof ELK> {
-  if (!elkInstance) {
-    elkInstance = new ELK({ workerFactory: () => new ElkWorker() });
+let elkPromise: Promise<Elk> | null = null;
+
+async function mainThreadElk(): Promise<Elk> {
+  const { default: BundledElk } = await import('elkjs/lib/elk.bundled.js');
+  return new BundledElk();
+}
+
+async function createElk(): Promise<Elk> {
+  if (typeof Worker === 'undefined') return mainThreadElk();
+  try {
+    return new ELK({ workerFactory: () => new ElkWorker() });
+  } catch {
+    return mainThreadElk();
   }
-  return elkInstance;
+}
+
+function getElk(): Promise<Elk> {
+  elkPromise ??= createElk();
+  return elkPromise;
 }
 
 export interface LayoutOptions {
@@ -90,7 +114,8 @@ export async function layoutGraph(
     })),
   };
 
-  const result = await getElk().layout(graph);
+  const elk = await getElk();
+  const result = await elk.layout(graph);
   result.children?.forEach((child) => {
     positions.set(child.id, {
       x: child.x ?? 0,

@@ -96,6 +96,11 @@ function Graph() {
 
 Requires **React 18+** (peer dependency). Ships ESM + TypeScript types.
 
+The bundle is fully self-contained: the elk layout engine runs in a Web Worker created from an
+inlined `blob:` URL, so there is no extra asset to serve regardless of your bundler. If your app
+enforces a Content-Security-Policy, allow it with `worker-src 'self' blob:`; when blob workers are
+blocked, the layout automatically falls back to running synchronously on the main thread.
+
 ---
 
 ## What it is — and what it isn't
