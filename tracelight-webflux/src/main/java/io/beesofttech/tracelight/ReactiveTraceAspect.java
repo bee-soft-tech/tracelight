@@ -26,11 +26,7 @@ public class ReactiveTraceAspect {
     @Around("@annotation(trace)")
     public Object around(ProceedingJoinPoint joinPoint, Trace trace) throws Throwable {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        String name = trace.value();
-        if (name == null || name.isEmpty()) {
-            name = TraceNames.qualified(signature.getMethod());
-        }
-        final String traceName = name;
+        final String traceName = trace.value();
         Class<?> returnType = signature.getReturnType();
 
         if (Mono.class.isAssignableFrom(returnType)) {

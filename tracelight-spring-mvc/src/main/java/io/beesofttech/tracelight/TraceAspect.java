@@ -3,7 +3,6 @@ package io.beesofttech.tracelight;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.reflect.MethodSignature;
 
 /**
  * Turns a {@link Trace}-annotated method into a manual {@link Tracelight#trace(String)} scope around
@@ -20,11 +19,7 @@ public class TraceAspect {
 
     @Around("@annotation(trace)")
     public Object around(ProceedingJoinPoint joinPoint, Trace trace) throws Throwable {
-        String name = trace.value();
-        if (name == null || name.isEmpty()) {
-            name = TraceNames.qualified(((MethodSignature) joinPoint.getSignature()).getMethod());
-        }
-        try (TraceScope scope = recorder.startTrace(name)) {
+        try (TraceScope scope = recorder.startTrace(trace.value())) {
             return joinPoint.proceed();
         }
     }

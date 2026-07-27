@@ -13,12 +13,6 @@ tracelight:
   # request flowing along its whole path). Set > 0 to coalesce into aggregated "batch"
   # events per window (ms) for very high traffic (no per-request dot tracelight-web > runthen).
   flush-interval-ms: 0
-  # The default is exclude-everything: nothing is traced until you opt routes in with Ant-style
-  # patterns. These are this demo's HTTP endpoints. (The @Scheduled ReportJob is traced via @Trace
-  # in code, so it doesn't need — and isn't affected by — this include list.)
-  include:
-    - /order
-    - /search
 
 logging:
   level:

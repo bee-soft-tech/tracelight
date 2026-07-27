@@ -16,10 +16,6 @@ class TraceAspectTest {
         public void run() {
             Tracelight.hit("step");
         }
-
-        @Trace
-        public void namedByMethod() {
-        }
     }
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -78,13 +74,4 @@ class TraceAspectTest {
         assertThat(closes.get(0).get("to").asText()).isEqualTo("nightly-report");
     }
 
-    @Test
-    void usesTheFullyQualifiedNameWhenTheAnnotationValueIsEmpty() throws Exception {
-        proxy().namedByMethod();
-        awaitType("open", 1);
-
-        var opens = framesOfType("open");
-        assertThat(opens).hasSize(1);
-        assertThat(opens.get(0).get("entry").asText()).isEqualTo(Job.class.getName() + ".namedByMethod");
-    }
 }

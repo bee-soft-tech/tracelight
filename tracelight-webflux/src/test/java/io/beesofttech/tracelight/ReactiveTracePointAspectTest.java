@@ -112,13 +112,4 @@ class ReactiveTracePointAspectTest {
         assertThat(rec.errors).containsExactly(boom);
     }
 
-    @Test
-    void emptyAnnotationValueFallsBackToFullyQualifiedName() throws Throwable {
-        RecordingRecorder rec = new RecordingRecorder();
-        var aspect = new ReactiveTracePointAspect(rec);
-
-        Object out = aspect.around(jp("monoMethod", Mono.class, Mono.just("ok"), null), tracePoint(""));
-        StepVerifier.create((Mono<String>) out).expectNext("ok").verifyComplete();
-        assertThat(rec.hits).containsExactly(getClass().getName() + ".monoMethod");
-    }
 }

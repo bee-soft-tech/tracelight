@@ -1,5 +1,6 @@
 package io.beesofttech.tracelight.demo;
 
+import io.beesofttech.tracelight.Trace;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,6 +22,7 @@ public class DemoController {
     }
 
     @PostMapping("/order")
+    @Trace("POST /order")
     public ResponseEntity<Map<String, Object>> order(@RequestBody Order order) {
         if (!orderService.validate(order)) {
             return ResponseEntity.badRequest().body(Map.of("status", "rejected"));
@@ -32,6 +34,7 @@ public class DemoController {
     }
 
     @GetMapping("/search")
+    @Trace("GET /search")
     public Map<String, Object> search(@RequestParam(required = false, defaultValue = "") String q) {
         catalogService.search(q);
         return Map.of("status", "ok");

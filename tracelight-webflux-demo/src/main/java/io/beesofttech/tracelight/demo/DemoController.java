@@ -1,5 +1,6 @@
 package io.beesofttech.tracelight.demo;
 
+import io.beesofttech.tracelight.Trace;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ public class DemoController {
     }
 
     @PostMapping("/order")
+    @Trace("POST /order")
     public Mono<ResponseEntity<Map<String, Object>>> order(@RequestBody Order order) {
         return orderService.validate(order).flatMap(valid -> {
             if (!valid) {
@@ -34,6 +36,7 @@ public class DemoController {
     }
 
     @GetMapping("/search")
+    @Trace("GET /search")
     public Mono<Map<String, Object>> search(
             @RequestParam(required = false, defaultValue = "") String q) {
         return catalogService.search(q).thenReturn(Map.of("status", "ok"));

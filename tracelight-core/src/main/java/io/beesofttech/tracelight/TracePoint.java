@@ -7,8 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a method as a trace point. When the method is entered, a hit is recorded
- * under {@link #value()} (or the fully-qualified {@code Class.method} name if empty,
- * so same-named methods in different classes stay distinct nodes).
+ * under {@link #value()} (required — you name your own nodes, so you control uniqueness).
  *
  * <pre>{@code
  * @TracePoint("validate-order")
@@ -21,5 +20,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface TracePoint {
-    String value() default "";
+    /** Required node name for this point. You name your own nodes, so you own their uniqueness. */
+    String value();
 }
