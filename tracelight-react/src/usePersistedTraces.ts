@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createStore, get, set, del } from 'idb-keyval';
-import { parseTraceExport, serializeTraces, type RecordedTrace } from 'tracelight-react';
+import { parseTraceExport, serializeTraces } from './traceExport';
+import type { RecordedTrace } from './types';
 
 /**
  * Browser-local persistence for captured requests, backed by IndexedDB (via idb-keyval). Data lives
@@ -27,8 +28,6 @@ export interface PersistedTraces {
   exportFile: () => void;
 }
 
-// A dedicated IndexedDB store so we never collide with anything else on the page.
-const store = createStore('tracelight', 'traces');
 const KEY = 'saved';
 /** Cap stored traces so a long-lived cache can't grow without bound. */
 const MAX_STORED = 500;
@@ -39,10 +38,12 @@ function newKey(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function usePersistedTraces(): PersistedTraces {
+export function usePersistedTraces(storageKey = 'tracelight'): PersistedTraces {
   const [stored, setStored] = useState<StoredTrace[]>([]);
   // Mirror in a ref so async writers see the latest list without re-subscribing.
   const storedRef = useRef<StoredTrace[]>([]);
+  // A dedicated IndexedDB database per storageKey so two apps on one origin don't collide.
+  const store = useMemo(() => createStore(`${storageKey}-db`, 'traces'), [storageKey]);
 
   // Load whatever was persisted in a previous session, once.
   useEffect(() => {
@@ -58,14 +59,14 @@ export function usePersistedTraces(): PersistedTraces {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [store]);
 
   const write = useCallback((next: StoredTrace[]) => {
     const capped = next.length > MAX_STORED ? next.slice(next.length - MAX_STORED) : next;
     storedRef.current = capped;
     setStored(capped);
     void set(KEY, capped, store).catch(() => {});
-  }, []);
+  }, [store]);
 
   const persist = useCallback(
     (trace: RecordedTrace) => {
@@ -78,7 +79,7 @@ export function usePersistedTraces(): PersistedTraces {
     storedRef.current = [];
     setStored([]);
     void del(KEY, store).catch(() => {});
-  }, []);
+  }, [store]);
 
   const importFile = useCallback(
     async (file: File): Promise<number> => {

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { TraceGraph, type TracelightState } from 'tracelight-react';
+import { TraceGraph } from './TraceGraph';
+import type { TracelightState } from './useTracelight';
 import { TraceWaterfall } from './TraceWaterfall';
 import type { StoredTrace } from './usePersistedTraces';
 

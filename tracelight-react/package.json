@@ -1,7 +1,7 @@
 {
   "name": "tracelight-react",
   "version": "0.1.0",
-  "description": "Headless React component for real-time request-flow visualization",
+  "description": "Drop-in React component for real-time request-flow visualization",
   "license": "Apache-2.0",
   "keywords": [
     "react",
@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "elkjs": "^0.9.3",
+    "idb-keyval": "^6.2.1",
     "pixi.js": "^8.19.0"
   },
   "devDependencies": {

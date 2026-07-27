@@ -33,3 +33,4 @@ venv/
 #custom
 .playwright-mcp/
 .superpowers/
+docs/superpowers/

@@ -2,6 +2,8 @@ export { useTracelight } from './useTracelight';
 export type { TracelightState, LifecycleEvent } from './useTracelight';
 export { TraceGraph } from './TraceGraph';
 export type { TraceGraphProps } from './TraceGraph';
+export { Tracelight } from './Tracelight';
+export type { TracelightProps } from './Tracelight';
 export { layoutGraph } from './layout';
 export { deriveRoutes, reachableSubgraph } from './routeView';
 export type { RouteInfo, Subgraph } from './routeView';
