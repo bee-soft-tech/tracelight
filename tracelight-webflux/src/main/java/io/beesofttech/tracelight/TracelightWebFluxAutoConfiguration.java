@@ -60,7 +60,8 @@ public class TracelightWebFluxAutoConfiguration {
     @Bean
     public TracelightWebFilter tracelightWebFilter(
             GraphRegistry registry, TracelightBroadcaster broadcaster, TracelightProperties properties) {
-        return new TracelightWebFilter(registry, broadcaster, properties.getBasePath());
+        PathFilter pathFilter = new PathFilter(properties.getInclude(), properties.getExclude());
+        return new TracelightWebFilter(registry, broadcaster, properties.getBasePath(), pathFilter);
     }
 
     @Bean

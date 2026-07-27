@@ -14,7 +14,9 @@ class TraceFilterTest {
     private final GraphRegistry registry = new GraphRegistry();
     private final CollectingSink sink = new CollectingSink();
     private final TracelightBroadcaster broadcaster = new TracelightBroadcaster(registry, 0, sink);
-    private final TraceFilter filter = new TraceFilter(registry, broadcaster, "/tracelight");
+    // Trace everything by default in these lifecycle tests; path selection is covered separately below.
+    private final TraceFilter filter =
+            new TraceFilter(registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/**"), java.util.List.of()));
 
     /** Collects broadcast frames; open/close/pulse arrive async on the pulse executor. */
     private static final class CollectingSink implements MessageSink {
@@ -114,5 +116,17 @@ class TraceFilterTest {
         Thread.sleep(50);
 
         assertThat(sink.frames).isEmpty();
+    }
+
+    @Test
+    void requestsOutsideTheIncludePatternsEmitNoLifecycle() throws Exception {
+        var onlyApi = new TraceFilter(
+                registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/api/**"), java.util.List.of()));
+        var request = new MockHttpServletRequest("GET", "/public/home");
+
+        onlyApi.doFilter(request, new MockHttpServletResponse(), (req, res) -> { });
+        Thread.sleep(50);
+
+        assertThat(sink.frames).isEmpty(); // not included → never traced
     }
 }

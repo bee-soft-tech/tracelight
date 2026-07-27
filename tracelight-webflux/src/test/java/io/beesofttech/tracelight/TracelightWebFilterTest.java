@@ -14,8 +14,9 @@ class TracelightWebFilterTest {
     private final GraphRegistry registry = new GraphRegistry();
     private final CollectingSink sink = new CollectingSink();
     private final TracelightBroadcaster broadcaster = new TracelightBroadcaster(registry, 0, sink);
-    private final TracelightWebFilter filter =
-            new TracelightWebFilter(registry, broadcaster, "/tracelight");
+    // Trace everything by default in these lifecycle tests; path selection is covered separately below.
+    private final TracelightWebFilter filter = new TracelightWebFilter(
+            registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/**"), java.util.List.of()));
 
     /** Collects broadcast frames; open/close/pulse arrive async on the pulse executor. */
     private static final class CollectingSink implements MessageSink {
@@ -143,5 +144,18 @@ class TracelightWebFilterTest {
         Thread.sleep(50);
 
         assertThat(sink.frames).isEmpty();
+    }
+
+    @Test
+    void requestsOutsideTheIncludePatternsAreNotTraced() {
+        var onlyApi = new TracelightWebFilter(
+                registry, broadcaster, "/tracelight", new PathFilter(java.util.List.of("/api/**"), java.util.List.of()));
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/public/home"));
+        var chain = new CapturingChain();
+
+        onlyApi.filter(exchange, chain).block();
+
+        assertThat(registry.node("GET /public/home")).isNull(); // not included → never traced
+        assertThat(chain.captured.hasKey(TraceContextThreadLocalAccessor.KEY)).isFalse();
     }
 }
