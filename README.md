@@ -32,15 +32,15 @@ Add the module that matches your stack — `tracelight-core` is pulled in transi
 
 ```groovy
 // Spring MVC (servlet)
-implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.4.0'
+implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.5.0'
 // …or Spring WebFlux (reactive)
-implementation 'io.github.bee-soft-tech:tracelight-webflux:0.4.0'
+implementation 'io.github.bee-soft-tech:tracelight-webflux:0.5.0'
 ```
 
 **Gradle (Kotlin DSL)** — `build.gradle.kts`
 
 ```kotlin
-implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.4.0")
+implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.0")
 ```
 
 **Maven** — `pom.xml`
@@ -49,7 +49,7 @@ implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.4.0")
 <dependency>
   <groupId>io.github.bee-soft-tech</groupId>
   <artifactId>tracelight-spring-mvc</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
 </dependency>
 ```
 
@@ -169,21 +169,27 @@ crawls its real path, lingering on the hops where the request actually spent tim
 
 ## How it works
 
-1. You mark points in code: `@TracePoint("name")` on a method, or `Tracelight.hit("name")`
-   anywhere (e.g. inside an `if`).
-2. A request filter opens a `ThreadLocal` trace context per request. Each `hit` records an edge
-   `previous-point → current-point`, so the **graph discovers itself** from real traffic.
+1. You open a trace on the methods you want to watch: `@Trace("name")` on a method — a controller
+   handler, a `@Scheduled` job, any Spring bean method — or a `try (var s = Tracelight.trace("name"))`
+   scope anywhere (with or without Spring).
+2. Inside, you mark finer points: `@TracePoint("name")` on a method, or `Tracelight.hit("name")`
+   anywhere (e.g. inside an `if`). Each `hit` records an edge `previous-point → current-point`, so the
+   **graph discovers itself** from real traffic.
 3. The library broadcasts lightweight JSON events over a WebSocket (`/tracelight/ws`).
 4. The React component lays the graph out left→right (elkjs) and animates pulses in real time.
 
-Tracelight ships two backend adapters over a shared, transport-agnostic core, so the **same**
-`@TracePoint` / `Tracelight.hit()` API, `tracelight.*` properties, WebSocket endpoint, and UI work
-on either stack:
+Tracelight is **opt-in and annotation-driven** — only what you annotate is traced, so there's no URL
+config to maintain, and path variables never explode the graph (all of `/orders/42`, `/orders/99`, …
+hit the same annotated method → one node).
 
-- **`tracelight-spring-mvc`** — servlet / Spring MVC. A `ThreadLocal` context on the request thread.
-- **`tracelight-webflux`** — reactive / Spring WebFlux. The `ThreadLocal` context is bridged into
-  the Reactor Context (Micrometer context-propagation), so it survives thread hops across the
-  reactive pipeline — `Tracelight.hit()` works unchanged inside `Mono`/`Flux` operators.
+Tracelight ships two backend adapters over a shared, transport-agnostic core, so the **same**
+`@Trace` / `@TracePoint` / `Tracelight.hit()` API, `tracelight.*` properties, WebSocket endpoint, and
+UI work on either stack:
+
+- **`tracelight-spring-mvc`** — servlet / Spring MVC. A `ThreadLocal` trace context on the calling thread.
+- **`tracelight-webflux`** — reactive / Spring WebFlux. `@Trace` on a `Mono`/`Flux` method spans the
+  subscription, and the context is bridged into the Reactor Context (Micrometer context-propagation),
+  so it survives thread hops — `Tracelight.hit()` works unchanged inside reactive operators.
 
 > **Reactive limitation:** the graph assumes roughly linear execution per request
 > (`currentNodeId` = the last point hit), so genuinely concurrent operators (`flatMap` with
@@ -240,15 +246,22 @@ Open the web app and watch the graph light up. Toggle **dark mode** in the toolb
 
 ## Use it in your own app
 
-**Backend** — add `tracelight-spring-mvc` (servlet apps) or `tracelight-webflux` (reactive apps),
-then annotate methods and use `Tracelight.hit()` for branches. The WebSocket endpoint is
-auto-configured; no wiring needed. The instrumentation API is identical on both stacks.
+**Backend** — add `tracelight-spring-mvc` (servlet apps) or `tracelight-webflux` (reactive apps). Put
+`@Trace` on the methods you want to watch (it opens a trace around the call), then mark inner points
+with `@TracePoint` / `Tracelight.hit()`. The WebSocket endpoint is auto-configured; no wiring needed.
+The instrumentation API is identical on both stacks.
 
 ```java
-@TracePoint("validate")
+@PostMapping("/orders/{id}")
+@Trace("POST /orders")                       // opens a trace; every {id} maps to this one node
+public Result submit(@PathVariable String id, @RequestBody Order order) {
+    return orderService.process(order);
+}
+
+@TracePoint("validate")                      // a node inside the trace
 public boolean validate(Order order) {
     if (order.amount() <= 0) {
-        Tracelight.hit("invalid-amount");   // a branch becomes its own node + edge
+        Tracelight.hit("invalid-amount");    // a branch becomes its own node + edge
         return false;
     }
     Tracelight.hit("valid");
@@ -286,41 +299,15 @@ export function Graph() {
 | `tracelight.enabled` | `true` | Master switch. |
 | `tracelight.base-path` | `/tracelight` | Endpoint base; the WebSocket lives at `base-path + "/ws"`. |
 | `tracelight.flush-interval-ms` | `100` | Coalesce hits into batched events (`0` = one `pulse` per hit). |
-| `tracelight.include` | *(empty)* | Ant-style path patterns whose HTTP requests are traced. **Empty means nothing is traced** — opt routes in explicitly. |
-| `tracelight.exclude` | *(empty)* | Ant-style path patterns subtracted from `include`. Exclude always wins. |
 
-**Choosing what to monitor.** Tracelight is **opt-in**: with no `include` patterns, no HTTP request
-is traced, so an app with many endpoints stays quiet until you name the routes you care about. A
-request is traced when its path matches at least one `include` pattern and no `exclude` pattern:
+### Choosing what to trace
 
-```yaml
-tracelight:
-  include:
-    - /api/orders/**
-    - /api/checkout
-  exclude:
-    - /api/**/health     # subtract noisy sub-paths
-```
+Tracelight traces **only what you annotate** — there is no URL filter or path config. A trace begins
+where you open one, in one of two ways.
 
-> **Upgrading from 0.3.x:** this is a behavior change. Earlier versions traced **every** request by
-> default; from 0.4.0 nothing is traced until you add `include` patterns. To keep the old
-> "trace everything" behavior, set `tracelight.include: ["/**"]`.
-
-### Tracing non-HTTP code (scheduled jobs, workers, any method)
-
-HTTP requests open a trace automatically. For anything else — a `@Scheduled` job, a queue consumer, a
-background task — open one yourself. The programmatic scope works **with or without Spring**, on any
-method or thread, and can wrap a whole method or just part of one:
-
-```java
-try (var scope = Tracelight.trace("nightly-report")) {
-    Tracelight.hit("load-orders");
-    Tracelight.hit("aggregate");
-    Tracelight.hit("publish");
-}   // trace closes here, even if the body throws
-```
-
-On Spring, `@Trace` is sugar for wrapping a whole bean method — handy on `@Scheduled`:
+**`@Trace("name")` — wrap a whole method.** Put it on any Spring bean method invoked through the proxy
+(a controller handler, a `@Scheduled` job, an `@EventListener`, a service method called from another
+bean). On WebFlux it also works on methods returning `Mono`/`Flux` — the trace spans the subscription.
 
 ```java
 @Scheduled(fixedRate = 60_000)
@@ -331,15 +318,24 @@ public void nightlyReport() {
 }
 ```
 
-`@Trace` works only on **Spring bean methods invoked through the proxy** (so `@Scheduled`,
-`@EventListener`, and service calls from other beans qualify) — not on self-invocation, private
-methods, or outside Spring. For those, use the programmatic scope. Manual traces are never affected
-by `include`/`exclude`; those gate only automatic HTTP tracing.
+**`Tracelight.trace("name")` — a programmatic scope.** Works **with or without Spring**, on any method
+or thread, and can wrap a whole method or just part of one. Use it for self-invoked/private methods,
+plain (non-Spring) code, or when `@Trace` can't apply:
 
-Omitting the name — `@Trace` / `@TracePoint` with no value — defaults the node to the method's
-**fully-qualified** `Class.method` name (e.g. `com.acme.jobs.ReportJob.run`), so two methods that
-share a simple name in different classes stay distinct nodes. Pass an explicit value to choose a
-shorter, friendlier label.
+```java
+try (var scope = Tracelight.trace("nightly-report")) {
+    Tracelight.hit("load-orders");
+    Tracelight.hit("aggregate");
+}   // trace closes here, even if the body throws
+```
+
+Inside a trace, mark finer points with `@TracePoint("name")` on a method or `Tracelight.hit("name")`
+anywhere (e.g. in a branch).
+
+> **You name every node.** `@Trace`, `@TracePoint`, `Tracelight.trace()` and `Tracelight.hit()` all
+> take an explicit name — Tracelight never invents one, so you're in control of node identity and
+> uniqueness. Because a node is named by *what you wrote*, not by the URL, path variables like
+> `/orders/{id}` collapse into a single node automatically.
 
 ---
 
@@ -463,9 +459,9 @@ iterations are cheaper but can leave a rare residual overlap in dense areas.
 
 | Module | What it is |
 |---|---|
-| [`tracelight-core`](tracelight-core/) | Transport-agnostic core: `@TracePoint`, `Tracelight.hit()`, `TraceContext`, in-memory graph, event serialization, `MessageSink` interface. No web dependency. |
-| [`tracelight-spring-mvc`](tracelight-spring-mvc/) | Servlet / Spring MVC adapter: request filter, AOP aspect, WebSocket transport, auto-configured at `/tracelight/ws`. |
-| [`tracelight-webflux`](tracelight-webflux/) | Reactive / Spring WebFlux adapter: `WebFilter`, reactive `@Around` aspect, reactive WebSocket transport (emission serialized so topology frames aren't dropped under concurrent load), Reactor Context propagation. Same API and endpoints as the MVC adapter. |
+| [`tracelight-core`](tracelight-core/) | Transport-agnostic core: `@Trace`, `@TracePoint`, `Tracelight.trace()`/`hit()`, `TraceContext`, in-memory graph, event serialization, `MessageSink` interface. No web dependency. |
+| [`tracelight-spring-mvc`](tracelight-spring-mvc/) | Servlet / Spring MVC adapter: `@Trace` / `@TracePoint` AOP aspects, WebSocket transport, auto-configured at `/tracelight/ws`. |
+| [`tracelight-webflux`](tracelight-webflux/) | Reactive / Spring WebFlux adapter: reactive `@Trace` / `@TracePoint` `@Around` aspects (subscription-scoped for `Mono`/`Flux`), reactive WebSocket transport (emission serialized so topology frames aren't dropped under concurrent load), Reactor Context propagation. Same API and endpoints as the MVC adapter. |
 | [`tracelight-react`](tracelight-react/) | `tracelight-react` — drop-in `<Tracelight>` (full UI) + `useTracelight()` hook + headless `<TraceGraph>` (PixiJS/WebGL + elkjs). |
 | [`tracelight-web`](tracelight-web/) | Demo site mounting the renderers, with renderer / dark-mode / timings toggles. |
 | [`tracelight-demo-app`](tracelight-demo-app/) | Servlet Spring Boot demo service with branching endpoints, instrumented. |
