@@ -15,7 +15,7 @@ import reactor.core.publisher.Hooks;
 /**
  * Reactive (WebFlux) adapter wiring: the {@link ReactiveMessageSink}, the core
  * {@link TracelightBroadcaster} and {@link TraceRecorder} (declared here alongside the sink they
- * depend on), the {@link TracelightWebFilter}, the {@code @Around} aspect, the reactive WebSocket
+ * depend on), the {@code @TracePoint}/{@code @Trace} {@code @Around} aspects, the reactive WebSocket
  * endpoint and its handler mapping/adapter, and the reset controller. On construction it registers
  * the {@link TraceContextThreadLocalAccessor} and turns on Reactor's automatic context propagation,
  * so the request's {@link TraceContext} survives thread hops and {@link Tracelight#hit(String)}
@@ -60,13 +60,6 @@ public class TracelightWebFluxAutoConfiguration {
     @Bean
     public ReactiveTraceAspect tracelightTraceAspect(TraceRecorder recorder) {
         return new ReactiveTraceAspect(recorder);
-    }
-
-    @Bean
-    public TracelightWebFilter tracelightWebFilter(
-            GraphRegistry registry, TracelightBroadcaster broadcaster, TracelightProperties properties) {
-        PathFilter pathFilter = new PathFilter(properties.getInclude(), properties.getExclude());
-        return new TracelightWebFilter(registry, broadcaster, properties.getBasePath(), pathFilter);
     }
 
     @Bean

@@ -18,9 +18,9 @@ import java.lang.annotation.Target;
  * }
  * }</pre>
  *
- * <p>The trace is rooted at an entry node named {@link #value()} (or the fully-qualified
- * {@code Class.method} name if empty, so same-named methods in different classes stay distinct), and
- * closes when the method returns (or throws). Applied via Spring AOP, so it only fires on
+ * <p>The trace is rooted at an entry node named {@link #value()} (required — you name your own
+ * nodes, so you control uniqueness), and closes when the method returns (or throws). Applied via
+ * Spring AOP, so it only fires on
  * <b>Spring-managed bean methods invoked through the proxy</b> — not on self-invocation, private
  * methods, or outside Spring. For those, or to trace only part of a method, use the programmatic
  * {@link Tracelight#trace(String)} scope instead.
@@ -28,5 +28,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Trace {
-    String value() default "";
+    /** Required entry-node name for the trace. You name your own nodes, so you own their uniqueness. */
+    String value();
 }

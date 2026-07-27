@@ -22,7 +22,7 @@ class TracelightWebFluxAutoConfigurationTest {
                     assertThat(context).hasSingleBean(TracelightBroadcaster.class);
                     assertThat(context).hasSingleBean(TraceRecorder.class);
                     assertThat(context).hasSingleBean(ReactiveTracePointAspect.class);
-                    assertThat(context).hasSingleBean(TracelightWebFilter.class);
+                    assertThat(context).hasSingleBean(ReactiveTraceAspect.class);
                     assertThat(context).hasSingleBean(TracelightReactiveWebSocketHandler.class);
                     assertThat(context).hasSingleBean(TracelightReactiveController.class);
                     assertThat(context).hasBean("tracelightWebSocketMapping");

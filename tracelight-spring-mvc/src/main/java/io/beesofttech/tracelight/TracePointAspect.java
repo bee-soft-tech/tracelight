@@ -1,10 +1,8 @@
 package io.beesofttech.tracelight;
 
-import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterThrowing;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
-import org.aspectj.lang.reflect.MethodSignature;
 
 /**
  * Turns {@link TracePoint}-annotated method calls into {@link TraceRecorder#hit(String)} calls,
@@ -20,12 +18,8 @@ public class TracePointAspect {
     }
 
     @Before("@annotation(tracePoint)")
-    public void onTracePoint(JoinPoint joinPoint, TracePoint tracePoint) {
-        String name = tracePoint.value();
-        if (name == null || name.isEmpty()) {
-            name = TraceNames.qualified(((MethodSignature) joinPoint.getSignature()).getMethod());
-        }
-        recorder.hit(name);
+    public void onTracePoint(TracePoint tracePoint) {
+        recorder.hit(tracePoint.value());
     }
 
     // Bind the annotation by parameter (like @Before) rather than a hardcoded fully-qualified
