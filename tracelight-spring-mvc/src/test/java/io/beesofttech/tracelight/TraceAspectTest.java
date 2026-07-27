@@ -77,12 +77,12 @@ class TraceAspectTest {
     }
 
     @Test
-    void usesTheMethodNameWhenTheAnnotationValueIsEmpty() throws Exception {
+    void usesTheFullyQualifiedNameWhenTheAnnotationValueIsEmpty() throws Exception {
         proxy().namedByMethod();
         awaitFrames(2);
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);
-        assertThat(opens.get(0).get("entry").asText()).isEqualTo("namedByMethod");
+        assertThat(opens.get(0).get("entry").asText()).isEqualTo(Job.class.getName() + ".namedByMethod");
     }
 }

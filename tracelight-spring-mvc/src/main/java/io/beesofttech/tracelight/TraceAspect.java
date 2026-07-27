@@ -22,7 +22,7 @@ public class TraceAspect {
     public Object around(ProceedingJoinPoint joinPoint, Trace trace) throws Throwable {
         String name = trace.value();
         if (name == null || name.isEmpty()) {
-            name = ((MethodSignature) joinPoint.getSignature()).getMethod().getName();
+            name = TraceNames.qualified(((MethodSignature) joinPoint.getSignature()).getMethod());
         }
         try (TraceScope scope = recorder.startTrace(name)) {
             return joinPoint.proceed();

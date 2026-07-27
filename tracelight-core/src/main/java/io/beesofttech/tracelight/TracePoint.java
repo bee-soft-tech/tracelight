@@ -7,7 +7,8 @@ import java.lang.annotation.Target;
 
 /**
  * Marks a method as a trace point. When the method is entered, a hit is recorded
- * under {@link #value()} (or the method name if empty).
+ * under {@link #value()} (or the fully-qualified {@code Class.method} name if empty,
+ * so same-named methods in different classes stay distinct nodes).
  *
  * <pre>{@code
  * @TracePoint("validate-order")

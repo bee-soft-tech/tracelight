@@ -336,6 +336,11 @@ public void nightlyReport() {
 methods, or outside Spring. For those, use the programmatic scope. Manual traces are never affected
 by `include`/`exclude`; those gate only automatic HTTP tracing.
 
+Omitting the name — `@Trace` / `@TracePoint` with no value — defaults the node to the method's
+**fully-qualified** `Class.method` name (e.g. `com.acme.jobs.ReportJob.run`), so two methods that
+share a simple name in different classes stay distinct nodes. Pass an explicit value to choose a
+shorter, friendlier label.
+
 ---
 
 ## Frontend animation & layout tuning (`gl/constants.ts`)

@@ -18,7 +18,8 @@ import java.lang.annotation.Target;
  * }
  * }</pre>
  *
- * <p>The trace is rooted at an entry node named {@link #value()} (or the method name if empty), and
+ * <p>The trace is rooted at an entry node named {@link #value()} (or the fully-qualified
+ * {@code Class.method} name if empty, so same-named methods in different classes stay distinct), and
  * closes when the method returns (or throws). Applied via Spring AOP, so it only fires on
  * <b>Spring-managed bean methods invoked through the proxy</b> — not on self-invocation, private
  * methods, or outside Spring. For those, or to trace only part of a method, use the programmatic

@@ -28,7 +28,7 @@ public class ReactiveTraceAspect {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         String name = trace.value();
         if (name == null || name.isEmpty()) {
-            name = signature.getMethod().getName();
+            name = TraceNames.qualified(signature.getMethod());
         }
         final String traceName = name;
         Class<?> returnType = signature.getReturnType();
