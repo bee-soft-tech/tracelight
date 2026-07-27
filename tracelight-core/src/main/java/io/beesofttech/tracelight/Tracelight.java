@@ -27,6 +27,26 @@ public final class Tracelight {
         Tracelight.recorder = recorder;
     }
 
+    /**
+     * Opens a manual trace for code that isn't an HTTP request — a scheduled job, a queue consumer,
+     * a background task, any method. Works with or without Spring. Use it with try-with-resources so
+     * the trace closes even if the body throws:
+     *
+     * <pre>{@code
+     * try (var scope = Tracelight.trace("nightly-report")) {
+     *     Tracelight.hit("load");
+     *     Tracelight.hit("aggregate");
+     * }
+     * }</pre>
+     *
+     * Returns a no-op scope until the auto-configuration wires a recorder (safe in tests / when
+     * disabled).
+     */
+    public static TraceScope trace(String name) {
+        TraceRecorder r = recorder;
+        return r != null ? r.startTrace(name) : TraceScope.NOOP;
+    }
+
     /** Records that the current request passed through the point {@code name}. */
     public static void hit(String name) {
         TraceRecorder r = recorder;

@@ -58,6 +58,11 @@ public class TracelightWebFluxAutoConfiguration {
     }
 
     @Bean
+    public ReactiveTraceAspect tracelightTraceAspect(TraceRecorder recorder) {
+        return new ReactiveTraceAspect(recorder);
+    }
+
+    @Bean
     public TracelightWebFilter tracelightWebFilter(
             GraphRegistry registry, TracelightBroadcaster broadcaster, TracelightProperties properties) {
         PathFilter pathFilter = new PathFilter(properties.getInclude(), properties.getExclude());
