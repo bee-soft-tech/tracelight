@@ -24,7 +24,8 @@ class TraceAspectTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final GraphRegistry registry = new GraphRegistry();
-    private final java.util.List<String> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    // Copy-on-write so framesOfType can iterate safely while the async pulse executor still appends.
+    private final java.util.List<String> frames = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final TracelightBroadcaster broadcaster = new TracelightBroadcaster(registry, 0, frames::add);
     private final DefaultTraceRecorder recorder = new DefaultTraceRecorder(registry, broadcaster);
 
@@ -41,9 +42,10 @@ class TraceAspectTest {
         return factory.getProxy();
     }
 
-    private void awaitFrames(int n) throws InterruptedException {
+    /** Wait until at least {@code count} frames of {@code type} have arrived (async), or time out. */
+    private void awaitType(String type, int count) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 2000;
-        while (frames.size() < n && System.currentTimeMillis() < deadline) {
+        while (framesOfType(type).size() < count && System.currentTimeMillis() < deadline) {
             Thread.sleep(5);
         }
     }
@@ -64,7 +66,7 @@ class TraceAspectTest {
     @Test
     void opensAndClosesATraceAroundAnAnnotatedMethod() throws Exception {
         proxy().run();
-        awaitFrames(6);
+        awaitType("close", 1); // close is the last frame — its arrival means all earlier frames are in
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);
@@ -79,7 +81,7 @@ class TraceAspectTest {
     @Test
     void usesTheFullyQualifiedNameWhenTheAnnotationValueIsEmpty() throws Exception {
         proxy().namedByMethod();
-        awaitFrames(2);
+        awaitType("open", 1);
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);

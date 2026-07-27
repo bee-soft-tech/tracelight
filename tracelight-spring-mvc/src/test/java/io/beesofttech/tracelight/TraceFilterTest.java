@@ -20,18 +20,20 @@ class TraceFilterTest {
 
     /** Collects broadcast frames; open/close/pulse arrive async on the pulse executor. */
     private static final class CollectingSink implements MessageSink {
-        final java.util.List<String> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        // Copy-on-write so framesOfType can iterate safely while the async pulse executor still appends.
+        final java.util.List<String> frames = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
         public void broadcast(String json) {
             frames.add(json);
         }
+    }
 
-        void awaitFrames(int n) throws InterruptedException {
-            long deadline = System.currentTimeMillis() + 2000;
-            while (frames.size() < n && System.currentTimeMillis() < deadline) {
-                Thread.sleep(5);
-            }
+    /** Wait for the terminal "close" frame — its arrival implies all earlier frames are in (FIFO). */
+    private void awaitClose() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (framesOfType("close").isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
         }
     }
 
@@ -57,7 +59,7 @@ class TraceFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> recorder.hit("svc"));
         // topology(entry) + open + topology(svc) + pulse + topology(return node) +
         // topology(return edge) + pulse(return) + close
-        sink.awaitFrames(8);
+        awaitClose();
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);
@@ -82,7 +84,7 @@ class TraceFilterTest {
         var request = new MockHttpServletRequest("GET", "/ping");
 
         filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> { });
-        sink.awaitFrames(3); // topology(entry) + open + close
+        awaitClose(); // topology(entry) + open + close
 
         var closes = framesOfType("close");
         assertThat(closes).hasSize(1);
@@ -102,7 +104,7 @@ class TraceFilterTest {
         } catch (jakarta.servlet.ServletException expected) {
             // the filter must not swallow it
         }
-        sink.awaitFrames(3); // topology(entry) + open + close
+        awaitClose(); // topology(entry) + open + close
 
         assertThat(framesOfType("open")).hasSize(1);
         assertThat(framesOfType("close")).hasSize(1);

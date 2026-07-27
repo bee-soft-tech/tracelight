@@ -22,18 +22,20 @@ class ManualTraceTest {
     }
 
     private static final class CollectingSink implements MessageSink {
-        final java.util.List<String> frames = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        // Copy-on-write so framesOfType can iterate safely while the async pulse executor still appends.
+        final java.util.List<String> frames = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
         public void broadcast(String json) {
             frames.add(json);
         }
+    }
 
-        void awaitFrames(int n) throws InterruptedException {
-            long deadline = System.currentTimeMillis() + 2000;
-            while (frames.size() < n && System.currentTimeMillis() < deadline) {
-                Thread.sleep(5);
-            }
+    /** Wait until at least {@code count} frames of {@code type} have arrived (async), or time out. */
+    private void awaitType(String type, int count) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 2000;
+        while (framesOfType(type).size() < count && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
         }
     }
 
@@ -56,7 +58,7 @@ class ManualTraceTest {
             recorder.hit("load");
             recorder.hit("aggregate");
         }
-        sink.awaitFrames(8);
+        awaitType("close", 1); // close is the last frame — its arrival means all earlier frames are in
 
         var opens = framesOfType("open");
         assertThat(opens).hasSize(1);
@@ -89,12 +91,14 @@ class ManualTraceTest {
     }
 
     @Test
-    void closeIsIdempotent() {
+    void closeIsIdempotent() throws InterruptedException {
         var scope = recorder.startTrace("job");
         scope.close();
-        int framesAfterFirstClose = sink.frames.size();
+        awaitType("close", 1); // let the first close's frames settle before counting
+        int n = sink.frames.size();
         scope.close(); // must not emit a second close
-        assertThat(sink.frames.size()).isEqualTo(framesAfterFirstClose);
+        Thread.sleep(50);
+        assertThat(sink.frames.size()).isEqualTo(n);
     }
 
     @Test
