@@ -62,11 +62,33 @@ That auto-configures the `/tracelight/ws` WebSocket endpoint. Mark points in you
 npm install tracelight-react
 ```
 
+**The whole UI in one component** — toolbar, live graph, the Traces tab, recording and
+single-request replay. Give it a WebSocket URL and a theme:
+
+```tsx
+import { Tracelight } from 'tracelight-react';
+import 'tracelight-react/styles.css';
+
+function App() {
+  return (
+    <div style={{ height: '100vh' }}>
+      <Tracelight url="ws://localhost:8080/tracelight/ws" theme="dark" />
+    </div>
+  );
+}
+```
+
+`theme` is controlled by you (`'light' | 'dark'`) and is scoped to the component's own root, so it
+never overrides your app's theme. Pass `showConnectionControls` to expose an editable URL field, or
+`storageKey` to namespace the IndexedDB store of recorded requests.
+
+**Prefer to build your own UI?** The lower-level hook + headless renderer are still exported:
+
 ```tsx
 import { TraceGraph, useTracelight } from 'tracelight-react';
 import 'tracelight-react/styles.css';
 
-function App() {
+function Graph() {
   const graph = useTracelight('ws://localhost:8080/tracelight/ws');
   return <TraceGraph graph={graph} />;
 }
@@ -186,7 +208,7 @@ arriving underneath — nothing is lost; it all flushes when you go back to live
 > requires `tracelight.flush-interval-ms: 0` (the demo's setting). In batched mode there are no
 > per-request frames, so recording captures nothing.
 
-The recorder is part of `@tracelight/react` (`useTraceRecorder(graph)` → `RecordedTrace[]`), and
+The recorder is part of `tracelight-react` (`useTraceRecorder(graph)` → `RecordedTrace[]`), and
 `<TraceGraph>` accepts `frozen` / `replayTrace` / `replaySpeed` to drive it — the demo web app wires
 these into the toolbar above.
 
@@ -229,13 +251,24 @@ public boolean validate(Order order) {
 }
 ```
 
-**Frontend** (`@tracelight/react`) — connect the hook to the WebSocket and mount a renderer:
+**Frontend** (`tracelight-react`) — drop in the full UI, or wire the hook to a renderer yourself:
 
 ```tsx
-import { TraceGraph, useTracelight } from '@tracelight/react';
-import '@tracelight/react/styles.css';
+import { Tracelight } from 'tracelight-react';
+import 'tracelight-react/styles.css';
 
 export function App() {
+  return <Tracelight url="ws://localhost:8080/tracelight/ws" theme="dark" />;
+}
+```
+
+Or compose the low-level pieces:
+
+```tsx
+import { TraceGraph, useTracelight } from 'tracelight-react';
+import 'tracelight-react/styles.css';
+
+export function Graph() {
   const graph = useTracelight('ws://localhost:8080/tracelight/ws');
   return <TraceGraph graph={graph} showTimings colorMode="system" />;
 }
@@ -255,7 +288,7 @@ export function App() {
 
 Every knob controlling how requests animate and how nodes space themselves lives in one file,
 [`tracelight-react/src/gl/constants.ts`](tracelight-react/src/gl/constants.ts). Nothing else in
-the renderer hardcodes these numbers — change them here and rebuild `@tracelight/react`.
+the renderer hardcodes these numbers — change them here and rebuild `tracelight-react`.
 
 | Constant | Default | Meaning |
 |---|---|---|
@@ -374,7 +407,7 @@ iterations are cheaper but can leave a rare residual overlap in dense areas.
 | [`tracelight-core`](tracelight-core/) | Transport-agnostic core: `@TracePoint`, `Tracelight.hit()`, `TraceContext`, in-memory graph, event serialization, `MessageSink` interface. No web dependency. |
 | [`tracelight-spring-mvc`](tracelight-spring-mvc/) | Servlet / Spring MVC adapter: request filter, AOP aspect, WebSocket transport, auto-configured at `/tracelight/ws`. |
 | [`tracelight-webflux`](tracelight-webflux/) | Reactive / Spring WebFlux adapter: `WebFilter`, reactive `@Around` aspect, reactive WebSocket transport (emission serialized so topology frames aren't dropped under concurrent load), Reactor Context propagation. Same API and endpoints as the MVC adapter. |
-| [`tracelight-react`](tracelight-react/) | `@tracelight/react` — `useTracelight()` hook + headless `<TraceGraph>` (PixiJS/WebGL + elkjs). |
+| [`tracelight-react`](tracelight-react/) | `tracelight-react` — drop-in `<Tracelight>` (full UI) + `useTracelight()` hook + headless `<TraceGraph>` (PixiJS/WebGL + elkjs). |
 | [`tracelight-web`](tracelight-web/) | Demo site mounting the renderers, with renderer / dark-mode / timings toggles. |
 | [`tracelight-demo-app`](tracelight-demo-app/) | Servlet Spring Boot demo service with branching endpoints, instrumented. |
 | [`tracelight-webflux-demo`](tracelight-webflux-demo/) | Reactive (WebFlux) Spring Boot demo service, mirroring the servlet demo with `Mono`/`Flux` endpoints. |
