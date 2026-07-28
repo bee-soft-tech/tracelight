@@ -5,7 +5,8 @@ spring:
   application:
     name: tracelight-demo-app
 
-# Tracelight is auto-configured; these are the defaults, shown for reference.
+# Tracelight is opt-in (disabled by default) — enabled: true is REQUIRED to turn the engine on.
+# The other keys are shown at their defaults for reference.
 tracelight:
   enabled: true
   base-path: /tracelight

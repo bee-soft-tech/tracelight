@@ -32,15 +32,15 @@ Add the module that matches your stack — `tracelight-core` is pulled in transi
 
 ```groovy
 // Spring MVC (servlet)
-implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.5.1'
+implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.6.0'
 // …or Spring WebFlux (reactive)
-implementation 'io.github.bee-soft-tech:tracelight-webflux:0.5.1'
+implementation 'io.github.bee-soft-tech:tracelight-webflux:0.6.0'
 ```
 
 **Gradle (Kotlin DSL)** — `build.gradle.kts`
 
 ```kotlin
-implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.1")
+implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.6.0")
 ```
 
 **Maven** — `pom.xml`
@@ -49,12 +49,24 @@ implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.1")
 <dependency>
   <groupId>io.github.bee-soft-tech</groupId>
   <artifactId>tracelight-spring-mvc</artifactId>
-  <version>0.5.1</version>
+  <version>0.6.0</version>
 </dependency>
 ```
 
-That auto-configures the `/tracelight/ws` WebSocket endpoint. Mark points in your code with
-`@TracePoint` on a method or `Tracelight.hit("name")` inside a branch.
+**Then turn it on** — Tracelight is **disabled by default** (opt-in), so adding the jar does nothing
+until you enable it:
+
+```yaml
+# application.yml
+tracelight:
+  enabled: true
+```
+
+That auto-configures the `/tracelight/ws` WebSocket endpoint. Until `enabled=true`, no
+auto-configuration runs — no WebSocket, no aspects, no traffic — so a dependency can ship the library
+(and instrument with `@Trace` / `Tracelight.hit(...)`) without forcing the engine on the apps that use
+it. Mark points in your code with `@TracePoint` on a method or `Tracelight.hit("name")` inside a
+branch.
 
 ### Frontend — React (npm)
 
@@ -298,7 +310,7 @@ export function Graph() {
 
 | Property | Default | Meaning |
 |---|---|---|
-| `tracelight.enabled` | `true` | Master switch. |
+| `tracelight.enabled` | `false` | Master switch — **opt-in**. Tracelight is off by default: nothing auto-configures (no WebSocket endpoint, no aspects, no traffic) until you set this to `true`. |
 | `tracelight.base-path` | `/tracelight` | Endpoint base; the WebSocket lives at `base-path + "/ws"`. |
 | `tracelight.flush-interval-ms` | `0` | `0` = one `pulse` per hit (enables per-request animation and recording/replay). A positive value coalesces hits into aggregated `batch` events for very high traffic — but disables those per-request features. |
 

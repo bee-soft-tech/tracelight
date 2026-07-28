@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Import;
  */
 @AutoConfiguration(after = TracelightCoreAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = false)
 @Import(TracelightWebSocketConfig.class)
 public class TracelightAutoConfiguration {
 
