@@ -216,8 +216,10 @@ arriving underneath — nothing is lost; it all flushes when you go back to live
 
 > **Immediate mode only.** Replay reconstructs each request from its per-request
 > `open` / `pulse` / `close` frames and the real per-hop latency carried on each `pulse`, so it
-> requires `tracelight.flush-interval-ms: 0` (the demo's setting). In batched mode there are no
-> per-request frames, so recording captures nothing.
+> needs immediate mode — `tracelight.flush-interval-ms: 0`, which is **the default**. Setting a
+> positive `flush-interval-ms` switches to batched mode, where hits are coalesced into aggregated
+> `batch` events with no per-request identity, so recording captures nothing. Only raise it if your
+> traffic volume actually requires it.
 
 The recorder is part of `tracelight-react` (`useTraceRecorder(graph)` → `RecordedTrace[]`), and
 `<TraceGraph>` accepts `frozen` / `replayTrace` / `replaySpeed` to drive it — the demo web app wires
@@ -298,7 +300,7 @@ export function Graph() {
 |---|---|---|
 | `tracelight.enabled` | `true` | Master switch. |
 | `tracelight.base-path` | `/tracelight` | Endpoint base; the WebSocket lives at `base-path + "/ws"`. |
-| `tracelight.flush-interval-ms` | `100` | Coalesce hits into batched events (`0` = one `pulse` per hit). |
+| `tracelight.flush-interval-ms` | `0` | `0` = one `pulse` per hit (enables per-request animation and recording/replay). A positive value coalesces hits into aggregated `batch` events for very high traffic — but disables those per-request features. |
 
 ### Choosing what to trace
 

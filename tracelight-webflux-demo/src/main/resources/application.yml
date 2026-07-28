@@ -9,7 +9,9 @@ spring:
 tracelight:
   enabled: true
   base-path: /tracelight
-  # 0 = one "pulse" event per hit (carries traceId, so the UI can animate one dot per request).
+  # 0 (the default) = one "pulse" event per hit, carrying the request's traceId — so the UI can
+  # animate one dot per request and record & replay individual requests. Set > 0 only for very
+  # high traffic (aggregated "batch" events, no per-request identity: no animation, no recording).
   flush-interval-ms: 0
 
 logging:
