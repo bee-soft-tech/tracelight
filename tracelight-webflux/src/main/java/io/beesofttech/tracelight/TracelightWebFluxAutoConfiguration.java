@@ -24,7 +24,7 @@ import reactor.core.publisher.Hooks;
  */
 @AutoConfiguration(after = TracelightCoreAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
-@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class TracelightWebFluxAutoConfiguration {
 
     public TracelightWebFluxAutoConfiguration() {

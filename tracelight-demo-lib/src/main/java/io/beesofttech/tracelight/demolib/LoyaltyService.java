@@ -12,6 +12,11 @@ import reactor.core.publisher.Flux;
  * own {@code @Trace} request flow — so this trace must nest into that flow, not start a separate
  * root.
  *
+ * <p>This module depends only on {@code tracelight-core} (the API), never on an engine/starter, so
+ * the annotation and {@link Tracelight} calls are <b>inert no-ops</b> until a host app enables
+ * Tracelight ({@code tracelight.enabled=true}) with an adapter on the classpath — a library can
+ * instrument itself without imposing the engine on the apps that use it.
+ *
  * <p>The reactive pipeline is blocked in place (no {@code subscribeOn}/{@code publishOn}), so the
  * nested context stays on the servlet thread and the operator hits chain under
  * {@code loyalty-points} — even though the demo app is pure servlet MVC with no reactive context

@@ -13,6 +13,7 @@ class TracelightWebFluxAutoConfigurationTest {
     @Test
     void reactiveContextWiresAllBeans() {
         new ReactiveWebApplicationContextRunner()
+                .withPropertyValues("tracelight.enabled=true") // opt-in: Tracelight is off by default
                 .withConfiguration(AutoConfigurations.of(
                         TracelightCoreAutoConfiguration.class,
                         TracelightWebFluxAutoConfiguration.class))
@@ -48,5 +49,19 @@ class TracelightWebFluxAutoConfigurationTest {
                         TracelightCoreAutoConfiguration.class,
                         TracelightWebFluxAutoConfiguration.class))
                 .run(context -> assertThat(context).doesNotHaveBean(ReactiveMessageSink.class));
+    }
+
+    @Test
+    void absentPropertyDoesNotActivate() {
+        // Opt-in: with no tracelight.enabled set, nothing wires — no engine, no WebSocket, no traffic.
+        new ReactiveWebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        TracelightCoreAutoConfiguration.class,
+                        TracelightWebFluxAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(ReactiveMessageSink.class);
+                    assertThat(context).doesNotHaveBean(TracelightBroadcaster.class);
+                    assertThat(context).doesNotHaveBean(GraphRegistry.class);
+                });
     }
 }

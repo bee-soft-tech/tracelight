@@ -7,10 +7,11 @@ import org.junit.jupiter.api.Test;
 class TracelightPropertiesTest {
 
     @Test
-    void defaultsEnableTheFullPerRequestFeatureSet() {
+    void defaultsAreOptInWithImmediateStreaming() {
         var props = new TracelightProperties();
 
-        assertThat(props.isEnabled()).isTrue();
+        // Opt-in: Tracelight is disabled by default — nothing runs until tracelight.enabled=true.
+        assertThat(props.isEnabled()).isFalse();
         assertThat(props.getBasePath()).isEqualTo("/tracelight");
         // Immediate mode by default: one pulse per hit, so single-request animation and
         // recording/replay work out of the box. Batched mode (> 0) is an explicit opt-in that

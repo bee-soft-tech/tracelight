@@ -6,8 +6,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "tracelight")
 public class TracelightProperties {
 
-    /** Master switch. Set {@code tracelight.enabled=false} to disable entirely. */
-    private boolean enabled = true;
+    /**
+     * Master switch — <b>opt-in</b>. Tracelight is <b>disabled by default</b>: adding the library
+     * does nothing until you set {@code tracelight.enabled=true}. While disabled, no auto-configuration
+     * runs — no WebSocket endpoint, no aspects, no broadcaster — so there is zero overhead and no
+     * WebSocket traffic, and {@code @Trace}/{@code @TracePoint}/{@code Tracelight.hit(...)} are inert
+     * no-ops.
+     */
+    private boolean enabled = false;
 
     /** Base path for Tracelight endpoints. The WebSocket lives at {@code basePath + "/ws"}. */
     private String basePath = "/tracelight";

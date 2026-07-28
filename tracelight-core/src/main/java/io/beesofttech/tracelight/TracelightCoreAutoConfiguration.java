@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Bean;
  * {@code @ConditionalOnBean} ordering issues and letting core start cleanly on its own.
  */
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "tracelight", name = "enabled", havingValue = "true", matchIfMissing = false)
 @EnableConfigurationProperties(TracelightProperties.class)
 public class TracelightCoreAutoConfiguration {
 
