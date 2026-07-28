@@ -1,0 +1,18 @@
+plugins {
+    id 'java-library'
+    id 'io.spring.dependency-management'
+}
+
+description = 'Demo-only: a stand-in third-party JAR that ships its own @Trace with reactive internals. Not published.'
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.boot:spring-boot-dependencies:3.3.4"
+    }
+}
+
+dependencies {
+    api project(':tracelight-core')                     // @Trace, @TracePoint, Tracelight
+    implementation 'org.springframework:spring-context'  // @Service, so the app can pick it up
+    implementation 'io.projectreactor:reactor-core'      // Mono/Flux internals — deliberately NOT tracelight-webflux
+}

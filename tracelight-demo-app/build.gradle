@@ -5,5 +5,8 @@ plugins {
 
 dependencies {
     implementation project(':tracelight-spring-mvc')
+    implementation project(':tracelight-demo-lib') // a "third-party" reactive-internals @Trace, nested in the request
     implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }

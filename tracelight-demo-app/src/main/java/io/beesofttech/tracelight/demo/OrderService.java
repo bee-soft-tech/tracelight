@@ -62,6 +62,11 @@ public class OrderService {
         }
     }
 
+    @TracePoint("confirmation")
+    public void confirm(Order order) {
+        Tracelight.hit(order.premium() ? "loyalty-email" : "receipt-email");
+    }
+
     /** Small randomized delay so pulses are visible in real time. */
     private static void work() {
         try {
