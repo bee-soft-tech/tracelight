@@ -28,6 +28,12 @@ export interface TracelightState {
   edges: TLEdge[];
   /** Whether the WebSocket is currently open. */
   connected: boolean;
+  /**
+   * Whether the server emits per-request frames, so recording & replay are possible (immediate
+   * mode). `false` when the server runs in batched mode (`flush-interval-ms > 0`). Defaults to
+   * `true` until the first snapshot says otherwise.
+   */
+  recordable: boolean;
   /** Subscribe to pulse events (for animations). Returns an unsubscribe function. */
   onPulse: (cb: (pulse: PulseEvent) => void) => () => void;
   /** Subscribe to request open/close events (for playback lifecycle). Returns an unsubscribe function. */
@@ -48,6 +54,7 @@ export function useTracelight(url: string, frozen = false): TracelightState {
   const [nodes, setNodes] = useState<TLNode[]>([]);
   const [edges, setEdges] = useState<TLEdge[]>([]);
   const [connected, setConnected] = useState(false);
+  const [recordable, setRecordable] = useState(true);
 
   const nodesRef = useRef<Map<string, TLNode>>(new Map());
   const edgesRef = useRef<Map<string, TLEdge>>(new Map());
@@ -125,6 +132,7 @@ export function useTracelight(url: string, frozen = false): TracelightState {
         case 'snapshot':
           nodesRef.current = new Map(event.nodes.map((n) => [n.id, { ...n }]));
           edgesRef.current = new Map(event.edges.map((e) => [e.id, { ...e }]));
+          if (event.recordable !== undefined) setRecordable(event.recordable);
           break;
         case 'topology':
           event.nodes?.forEach((n) => {
@@ -206,5 +214,5 @@ export function useTracelight(url: string, frozen = false): TracelightState {
     };
   }, [url, scheduleFlush]);
 
-  return { nodes, edges, connected, onPulse, onLifecycle, reset };
+  return { nodes, edges, connected, recordable, onPulse, onLifecycle, reset };
 }

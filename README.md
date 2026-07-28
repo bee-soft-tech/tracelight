@@ -32,15 +32,15 @@ Add the module that matches your stack — `tracelight-core` is pulled in transi
 
 ```groovy
 // Spring MVC (servlet)
-implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.5.0'
+implementation 'io.github.bee-soft-tech:tracelight-spring-mvc:0.5.1'
 // …or Spring WebFlux (reactive)
-implementation 'io.github.bee-soft-tech:tracelight-webflux:0.5.0'
+implementation 'io.github.bee-soft-tech:tracelight-webflux:0.5.1'
 ```
 
 **Gradle (Kotlin DSL)** — `build.gradle.kts`
 
 ```kotlin
-implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.0")
+implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.1")
 ```
 
 **Maven** — `pom.xml`
@@ -49,7 +49,7 @@ implementation("io.github.bee-soft-tech:tracelight-spring-mvc:0.5.0")
 <dependency>
   <groupId>io.github.bee-soft-tech</groupId>
   <artifactId>tracelight-spring-mvc</artifactId>
-  <version>0.5.0</version>
+  <version>0.5.1</version>
 </dependency>
 ```
 
@@ -216,8 +216,10 @@ arriving underneath — nothing is lost; it all flushes when you go back to live
 
 > **Immediate mode only.** Replay reconstructs each request from its per-request
 > `open` / `pulse` / `close` frames and the real per-hop latency carried on each `pulse`, so it
-> requires `tracelight.flush-interval-ms: 0` (the demo's setting). In batched mode there are no
-> per-request frames, so recording captures nothing.
+> needs immediate mode — `tracelight.flush-interval-ms: 0`, which is **the default**. Setting a
+> positive `flush-interval-ms` switches to batched mode, where hits are coalesced into aggregated
+> `batch` events with no per-request identity, so recording captures nothing. Only raise it if your
+> traffic volume actually requires it.
 
 The recorder is part of `tracelight-react` (`useTraceRecorder(graph)` → `RecordedTrace[]`), and
 `<TraceGraph>` accepts `frozen` / `replayTrace` / `replaySpeed` to drive it — the demo web app wires
@@ -298,7 +300,7 @@ export function Graph() {
 |---|---|---|
 | `tracelight.enabled` | `true` | Master switch. |
 | `tracelight.base-path` | `/tracelight` | Endpoint base; the WebSocket lives at `base-path + "/ws"`. |
-| `tracelight.flush-interval-ms` | `100` | Coalesce hits into batched events (`0` = one `pulse` per hit). |
+| `tracelight.flush-interval-ms` | `0` | `0` = one `pulse` per hit (enables per-request animation and recording/replay). A positive value coalesces hits into aggregated `batch` events for very high traffic — but disables those per-request features. |
 
 ### Choosing what to trace
 
@@ -331,6 +333,19 @@ try (var scope = Tracelight.trace("nightly-report")) {
 
 Inside a trace, mark finer points with `@TracePoint("name")` on a method or `Tracelight.hit("name")`
 anywhere (e.g. in a branch).
+
+**Nested traces merge into their parent (one continuous flow).** When a `@Trace` runs while another
+trace is already active — e.g. a library shipped as a JAR bakes in its own `@Trace` and you call it
+from inside your request — it does **not** start a separate root. It merges into the current flow: an
+edge from your current node into the module's entry, the module's own steps chained after it, and when
+it returns your flow **continues from the module's last node**. The whole path is one connected graph,
+with the module's entry still marked inline so you can see its boundary — no dangling side-branch, and
+no need to touch the dependency's annotations. Nesting works across the reactive boundary (WebFlux's
+automatic context propagation carries the parent context); a synchronous flow calling a
+reactive-internals library merges too, as long as that library `.block()`s in place. The one gap: in a
+pure servlet app (no `tracelight-webflux`), a library that hops threads with `subscribeOn`/`publishOn`
+loses the context on the scheduler thread — include `tracelight-webflux` for correct cross-thread
+reactive tracing.
 
 > **You name every node.** `@Trace`, `@TracePoint`, `Tracelight.trace()` and `Tracelight.hit()` all
 > take an explicit name — Tracelight never invents one, so you're in control of node identity and
@@ -465,6 +480,7 @@ iterations are cheaper but can leave a rare residual overlap in dense areas.
 | [`tracelight-react`](tracelight-react/) | `tracelight-react` — drop-in `<Tracelight>` (full UI) + `useTracelight()` hook + headless `<TraceGraph>` (PixiJS/WebGL + elkjs). |
 | [`tracelight-web`](tracelight-web/) | Demo site mounting the renderers, with renderer / dark-mode / timings toggles. |
 | [`tracelight-demo-app`](tracelight-demo-app/) | Servlet Spring Boot demo service with branching endpoints, instrumented. |
+| [`tracelight-demo-lib`](tracelight-demo-lib/) | Demo-only stand-in for a third-party JAR: ships its own `@Trace` with reactive internals, nested inside the servlet demo's request to show call/return linking. Not published. |
 | [`tracelight-webflux-demo`](tracelight-webflux-demo/) | Reactive (WebFlux) Spring Boot demo service, mirroring the servlet demo with `Mono`/`Flux` endpoints. |
 | [`tracelight-load`](tracelight-load/) | Python (httpx + asyncio) load generator. |
 

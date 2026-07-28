@@ -33,6 +33,12 @@ export interface SnapshotEvent {
   type: 'snapshot';
   nodes: TLNode[];
   edges: TLEdge[];
+  /**
+   * Whether the server is in immediate mode (`flush-interval-ms: 0`) and therefore emits the
+   * per-request `open`/`pulse`/`close` frames that recording & replay need. `false` in batched mode.
+   * Absent on older servers — treat as recordable.
+   */
+  recordable?: boolean;
 }
 
 export interface TopologyEvent {

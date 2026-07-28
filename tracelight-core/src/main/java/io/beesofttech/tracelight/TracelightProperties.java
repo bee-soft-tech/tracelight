@@ -13,11 +13,18 @@ public class TracelightProperties {
     private String basePath = "/tracelight";
 
     /**
-     * How often (ms) to flush aggregated hit events to clients. With a positive value,
-     * hits are coalesced over the window and sent as one {@code batch} event — essential
-     * under heavy traffic. Set to {@code 0} to send one {@code pulse} event per hit.
+     * How often (ms) to flush hit events to clients.
+     *
+     * <p>{@code 0} (the default) sends one {@code pulse} event per hit, each carrying the request's
+     * {@code traceId} plus {@code open}/{@code close} frames. This is what the per-request features
+     * need: single-request animation, and <b>recording &amp; slow-motion replay</b>.
+     *
+     * <p>A positive value coalesces hits over the window into a single aggregated {@code batch} event
+     * — flat WebSocket volume under very heavy traffic, but there is <b>no per-request identity</b> in
+     * a batch, so per-request animation and recording/replay do not work in this mode. Use it only
+     * when the traffic volume actually requires it.
      */
-    private long flushIntervalMs = 100;
+    private long flushIntervalMs = 0;
 
     public boolean isEnabled() {
         return enabled;
