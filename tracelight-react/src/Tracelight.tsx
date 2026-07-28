@@ -168,7 +168,12 @@ export function Tracelight({
           <button
             className="rec"
             onClick={startRecording}
-            title="Record incoming requests (leaves review)"
+            disabled={!graph.recordable}
+            title={
+              graph.recordable
+                ? 'Record incoming requests (leaves review)'
+                : 'Recording needs immediate mode — set tracelight.flush-interval-ms: 0 on the server. In batched mode there is no per-request data to record.'
+            }
           >
             ● Record
           </button>

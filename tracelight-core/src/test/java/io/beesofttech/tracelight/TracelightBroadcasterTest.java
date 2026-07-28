@@ -39,6 +39,17 @@ class TracelightBroadcasterTest {
     }
 
     @Test
+    void snapshotReportsRecordableInImmediateModeOnly() throws Exception {
+        GraphRegistry registry = new GraphRegistry();
+
+        JsonNode immediate = mapper.readTree(new TracelightBroadcaster(registry, 0, NOOP).snapshotJson());
+        assertThat(immediate.get("recordable").asBoolean()).isTrue();
+
+        JsonNode batched = mapper.readTree(new TracelightBroadcaster(registry, 100, NOOP).snapshotJson());
+        assertThat(batched.get("recordable").asBoolean()).isFalse();
+    }
+
+    @Test
     void snapshotIncludesMessageAndStackForErrorNodes() throws Exception {
         GraphRegistry registry = new GraphRegistry();
         registry.recordError("payment", "IllegalStateException", "boom", java.util.List.of("at A", "at B"));

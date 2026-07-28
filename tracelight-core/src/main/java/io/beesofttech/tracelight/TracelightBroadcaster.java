@@ -264,6 +264,9 @@ public class TracelightBroadcaster implements AutoCloseable {
     public String snapshotJson() {
         ObjectNode snap = mapper.createObjectNode();
         snap.put("type", "snapshot");
+        // Recording/replay reconstruct requests from per-request pulse/open/close frames, which only
+        // immediate mode emits. Tell the UI so it can disable the Record button in batched mode.
+        snap.put("recordable", flushIntervalMs == 0);
         ArrayNode nodes = snap.putArray("nodes");
         for (GraphRegistry.NodeState n : registry.nodes()) {
             nodes.add(nodeJson(n));

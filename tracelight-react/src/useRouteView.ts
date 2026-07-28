@@ -51,6 +51,7 @@ export function useRouteView(graph: TracelightState, selectedRoute: string | nul
     nodes: view.nodes,
     edges: view.edges,
     connected: graph.connected,
+    recordable: graph.recordable,
     onPulse: gatedPulse,
     onLifecycle: gatedLifecycle,
     reset: graph.reset,
